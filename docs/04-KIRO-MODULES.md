@@ -567,7 +567,7 @@ WEBHOOK POST /api/telegram/webhook:
 
 PIPELINE:
 - Resolve device/chat/preference.
-- Commands: /start, /nearby, /radius (5/10/15/25 km), /pause (24h), /resume, /stop, /settings, /help. Do not ship /trending or /discover.
+- Commands: /start, /nearby, /radius (5/10/15/25 km), /language (English/Tamil), /pause (24h), /resume, /stop, /settings, /help. Do not ship /trending or /discover.
 - Location: if inRegion(lat,lon) is false (bbox 75.8,10.2,77.8,11.8), send one planning-mode message and create NO notification row. Otherwise ST_DWithin candidates (limit 20), filter with is_recommendable(id, now, tz), score 0.30 proximity + 0.20 obscurity + 0.15 narrative + 0.15 rising + 0.20 preference, tie-break lower distance then newer last_verified_at, take top 3.
 - Route only the winners: route_cache keyed (geohash7, place_id) 30 min, else one ORS pair. Never route 20 candidates.
 - Budget in this order: notifications disabled; quiet hours; paused; home <15km and no active trip; sentToday>=3 (count distinct batch_id); lastSentAt <30min -> defer; place sent <7 days; distance>radius; not recommendable; else send.

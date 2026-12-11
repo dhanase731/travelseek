@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import { AnalyticsSettings } from '@/components/settings/AnalyticsSettings';
+import { MessageLanguageSelector } from '@/components/settings/MessageLanguageSelector';
 import { api } from '@/lib/api-client';
 import { useAppStore, type LocationSessionDto, type MetaInstagramOAuthInfo, type PreferenceDto } from '@/lib/store';
 
 const RADIUS_OPTIONS = [5000, 10000, 15000, 25000] as const;
 
 export function AlertsSettingsClient() {
-  const { language, setLanguage, liveLocationEnabled, setLiveLocationEnabled, setLiveUserLocation } = useAppStore();
+  const { language, liveLocationEnabled, setLiveLocationEnabled, setLiveUserLocation } = useAppStore();
   const [prefs, setPrefs] = useState<PreferenceDto | null>(null);
   const [liveSession, setLiveSession] = useState<LocationSessionDto | null>(null);
   const [igOAuth, setIgOAuth] = useState<MetaInstagramOAuthInfo | null>(null);
@@ -62,7 +63,6 @@ export function AlertsSettingsClient() {
     try {
       const updated = await api.updatePreferences(patch);
       setPrefs(updated);
-      if (patch.language) setLanguage(patch.language);
     } catch (err) {
       setPrefs(prev); // Rollback on error
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save changes.');
@@ -225,6 +225,14 @@ export function AlertsSettingsClient() {
             {linked ? 'MANAGE LINK' : 'LINK TELEGRAM'}
           </Link>
         </div>
+
+        {/* Telegram message language */}
+        <MessageLanguageSelector
+          value={prefs?.language ?? language}
+          onChange={(nextLanguage) => applyPatch({ language: nextLanguage })}
+          disabled={isLoading || !prefs}
+          saving={isSaving}
+        />
 
         {/* Plan / Safety Pass */}
         <div className="rounded-[14px] border border-[#e6e1d8] bg-white px-6 py-4.5 flex flex-wrap items-center justify-between gap-4 atlas-shadow-sm">

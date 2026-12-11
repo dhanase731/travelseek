@@ -110,6 +110,67 @@ export const sendMessage = async (input: {
   }
 };
 
+/**
+ * Replaces an existing bot message. Used by the /language picker so the old
+ * buttons disappear once a choice is saved instead of stacking new messages.
+ */
+export const editMessageText = async (input: {
+  chatId: string;
+  messageId: number;
+  text: string;
+  replyMarkup?: TelegramMarkup;
+}): Promise<SendResult> => {
+  if (!env.TELEGRAM_SEND_ENABLED) {
+    return { ok: false, skipped: true, reason: 'disabled' };
+  }
+  const base = apiBase();
+  if (!base) return { ok: false, skipped: true, reason: 'no-token' };
+
+  try {
+    const response = await fetch(`${base}/editMessageText`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: input.chatId,
+        message_id: input.messageId,
+        text: input.text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        ...(input.replyMarkup ? { reply_markup: input.replyMarkup } : {}),
+      }),
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      const errBody = (await response.json().catch(() => null)) as {
+        description?: string;
+      } | null;
+      const description = errBody?.description ?? '';
+      return {
+        ok: false,
+        skipped: false,
+        reason: `http_${response.status}`,
+        status: response.status,
+        blocked: isBlockedTelegramError(response.status, description),
+      };
+    }
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      result?: { message_id?: number };
+    };
+    if (payload.ok === false) {
+      return { ok: false, skipped: false, reason: 'api_error' };
+    }
+    return {
+      ok: true,
+      messageId: payload.result?.message_id ?? input.messageId,
+      skipped: false,
+    };
+  } catch {
+    return { ok: false, skipped: false, reason: 'network' };
+  }
+};
+
 export type TelegramMediaPhoto = {
   type: 'photo';
   /** Public HTTPS URL or a Telegram file_id. */

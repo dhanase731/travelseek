@@ -261,6 +261,9 @@ Show notification and destination preferences.
 /radius
 Change the nearby notification radius.
 
+/language
+Choose English or Tamil for bot replies, digests, arrival cards, and safety alerts. Also available as /lang and from Settings → Telegram on the website.
+
 /pause
 Pause nearby notifications.
 

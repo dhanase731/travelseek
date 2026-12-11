@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
+import { MessageLanguageSelector } from '@/components/settings/MessageLanguageSelector';
 import { api } from '@/lib/api-client';
 import { useAppStore, type TelegramLinkResponse, type TelegramLinkStatus } from '@/lib/store';
+import type { Language } from '@/lib/taxonomy';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +19,15 @@ export default function TelegramLinkPage() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [alreadyLinked, setAlreadyLinked] = useState(false);
+  const [messageLanguage, setMessageLanguage] = useState<Language>(language);
+  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
 
   const createNewLink = useCallback(async () => {
     setIsCreating(true);
     setError(null);
     try {
       const prefs = await api.getPreferences().catch(() => null);
+      if (prefs) setMessageLanguage(prefs.language);
       if (prefs?.telegram.linked) {
         setAlreadyLinked(true);
         setStatus('LINKED');
@@ -109,6 +114,25 @@ export default function TelegramLinkPage() {
       await createNewLink();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to unlink Telegram.');
+    }
+  };
+
+  const handleLanguageChange = async (nextLanguage: Language) => {
+    if (nextLanguage === messageLanguage || isSavingLanguage) return;
+    const previous = messageLanguage;
+    setMessageLanguage(nextLanguage);
+    setIsSavingLanguage(true);
+    setError(null);
+    try {
+      const updated = await api.updatePreferences({ language: nextLanguage });
+      setMessageLanguage(updated.language);
+    } catch (err) {
+      setMessageLanguage(previous);
+      setError(
+        err instanceof Error ? err.message : 'Unable to save the Telegram message language.',
+      );
+    } finally {
+      setIsSavingLanguage(false);
     }
   };
 
@@ -333,6 +357,13 @@ export default function TelegramLinkPage() {
             </>
           )}
         </div>
+
+        {/* Telegram message language */}
+        <MessageLanguageSelector
+          value={messageLanguage}
+          onChange={handleLanguageChange}
+          saving={isSavingLanguage}
+        />
 
         {/* Privacy Note */}
         <div className="bg-[#e1ede7]/70 border border-[#b9d6c8] rounded-[12px] p-4 flex items-start gap-3 text-[13px] text-[#181917]">

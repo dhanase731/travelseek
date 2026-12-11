@@ -1,13 +1,22 @@
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { isLinkCode, parseCommand, parseRadiusKm } from './commands';
-import { sendMessage, answerCallbackQuery } from './api';
+import {
+  isLinkCode,
+  languageFromLocale,
+  parseCommand,
+  parseLanguage,
+  parseRadiusKm,
+} from './commands';
+import { sendMessage, answerCallbackQuery, editMessageText } from './api';
 import { confirmLinkCode, bindPendingLink, getChatConnection, unlinkDevice } from './link';
 import { evaluateAndSendTelegramDigest } from './notify';
 import {
   renderAskCode,
   renderBadCode,
   renderHelp,
+  renderLanguageNeedsLink,
+  renderLanguagePicker,
+  renderLanguageSaved,
   renderLinked,
   renderLinkExpired,
   renderNearbyPrompt,
@@ -71,7 +80,12 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
   }
 
   if (update.callback_query) {
-    await handleCallback(chatId, update.callback_query.id, update.callback_query.data ?? '');
+    await handleCallback(
+      chatId,
+      update.callback_query.id,
+      update.callback_query.data ?? '',
+      update.callback_query.message?.message_id,
+    );
     await markProcessed(update.update_id);
     return;
   }
@@ -82,6 +96,7 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
     await markProcessed(update.update_id);
     return;
   }
+  const telegramLanguage = languageFromLocale(message.from?.language_code);
 
   if (message.location) {
     await handleLocation(
@@ -90,6 +105,7 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
       message.location.longitude,
       message.location.live_period,
       isEdited,
+      telegramLanguage,
     );
     await markProcessed(update.update_id);
     return;
@@ -104,13 +120,13 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
   const command = parseCommand(text);
 
   if (command?.name === 'start') {
-    await handleStart(chatId, command.args[0]);
+    await handleStart(chatId, command.args[0], telegramLanguage);
     await markProcessed(update.update_id);
     return;
   }
 
   if (isLinkCode(text)) {
-    await handleCode(chatId, text);
+    await handleCode(chatId, text, telegramLanguage);
     await markProcessed(update.update_id);
     return;
   }
@@ -122,7 +138,9 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
       : null;
     await send(
       chatId,
-      connection ? renderHelp(languageOf(preference)) : renderWelcome('ta'),
+      connection
+        ? renderHelp(preference ? languageOf(preference) : telegramLanguage)
+        : renderWelcome(telegramLanguage),
     );
     await markProcessed(update.update_id);
     return;
@@ -132,7 +150,7 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
   const preference = connection
     ? await getPreferenceForTelegram(connection.deviceId)
     : null;
-  const lang = languageOf(preference);
+  const lang = preference ? languageOf(preference) : telegramLanguage;
 
   switch (command.name) {
     case 'help':
@@ -145,6 +163,11 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
       }
       const prompt = renderNearbyPrompt(lang);
       await send(chatId, prompt.text, prompt.keyboard);
+      break;
+    }
+    case 'language':
+    case 'lang': {
+      await handleLanguageCommand(chatId, command.args[0], connection, lang);
       break;
     }
     case 'radius': {
@@ -269,43 +292,154 @@ export const processTelegramUpdate = async (update: TelegramUpdate): Promise<voi
   await markProcessed(update.update_id);
 };
 
-const handleStart = async (chatId: string, token: string | undefined): Promise<void> => {
+const handleStart = async (
+  chatId: string,
+  token: string | undefined,
+  fallbackLang: Language,
+): Promise<void> => {
   if (!token) {
     const connection = await getChatConnection(chatId);
     const preference = connection ? await getPreferenceForTelegram(connection.deviceId) : null;
-    await send(chatId, renderWelcome(languageOf(preference)));
+    if (connection) {
+      await send(
+        chatId,
+        renderWelcome(preference ? languageOf(preference) : fallbackLang),
+      );
+      return;
+    }
+    const picker = renderLanguagePicker(fallbackLang);
+    await send(chatId, renderWelcome(fallbackLang), picker.keyboard);
     return;
   }
 
   const pending = await bindPendingLink(chatId, token);
   if (!pending) {
-    await send(chatId, renderLinkExpired('ta'));
+    await send(chatId, renderLinkExpired(fallbackLang));
     return;
   }
   const preference = await getPreferenceForTelegram(pending.deviceId);
-  await send(chatId, renderAskCode(languageOf(preference)));
+  await send(
+    chatId,
+    renderAskCode(preference ? languageOf(preference) : fallbackLang),
+  );
 };
 
-const handleCode = async (chatId: string, code: string): Promise<void> => {
+const handleCode = async (
+  chatId: string,
+  code: string,
+  fallbackLang: Language,
+): Promise<void> => {
   const result = await confirmLinkCode(chatId, code);
   if (result.status === 'linked') {
     const preference = await getPreferenceForTelegram(result.deviceId);
-    await send(chatId, renderLinked(languageOf(preference)));
+    const lang = preference ? languageOf(preference) : fallbackLang;
+    const picker = renderLanguagePicker(lang);
+    await send(chatId, `${renderLinked(lang)}\n\n${picker.text}`, picker.keyboard);
     return;
   }
   if (result.status === 'bad_code') {
-    await send(chatId, renderBadCode('ta', result.attemptsLeft));
+    await send(chatId, renderBadCode(fallbackLang, result.attemptsLeft));
     return;
   }
-  await send(chatId, renderLinkExpired('ta'));
+  await send(chatId, renderLinkExpired(fallbackLang));
 };
 
-const handleCallback = async (chatId: string, callbackId: string, data: string): Promise<void> => {
+const handleLanguageCommand = async (
+  chatId: string,
+  rawLanguage: string | undefined,
+  connection: Awaited<ReturnType<typeof getChatConnection>>,
+  fallbackLang: Language,
+): Promise<void> => {
+  if (!connection) {
+    const requested = parseLanguage(rawLanguage);
+    if (requested) {
+      await send(chatId, renderLanguageNeedsLink(requested));
+      return;
+    }
+    const picker = renderLanguagePicker(fallbackLang);
+    await send(chatId, picker.text, picker.keyboard);
+    return;
+  }
+
+  const preference = await getPreferenceForTelegram(connection.deviceId);
+  const current = preference ? languageOf(preference) : fallbackLang;
+  const requested = parseLanguage(rawLanguage);
+
+  if (!requested) {
+    const picker = renderLanguagePicker(current);
+    await send(chatId, picker.text, picker.keyboard);
+    return;
+  }
+
+  const result = await updatePreferences(connection.deviceId, { language: requested });
+  if (result.status !== 'ok') return;
+  await send(chatId, renderLanguageSaved(requested));
+};
+
+const handleLanguageCallback = async (
+  chatId: string,
+  callbackId: string,
+  messageId: number | undefined,
+  rawLanguage: string,
+): Promise<void> => {
+  const requested = parseLanguage(rawLanguage);
+  if (!requested) {
+    await answerCallbackQuery(callbackId);
+    return;
+  }
+
+  const connection = await getChatConnection(chatId);
+  if (!connection) {
+    await answerCallbackQuery(callbackId);
+    await send(chatId, renderLanguageNeedsLink(requested));
+    return;
+  }
+
+  const result = await updatePreferences(connection.deviceId, { language: requested });
+  if (result.status !== 'ok') {
+    await answerCallbackQuery(callbackId);
+    return;
+  }
+
+  const saved = renderLanguageSaved(requested);
+  await answerCallbackQuery(
+    callbackId,
+    requested === 'ta' ? 'மொழி தமிழ் ஆக அமைக்கப்பட்டது.' : 'Language set to English.',
+  );
+
+  if (messageId) {
+    const edited = await editMessageText({
+      chatId,
+      messageId,
+      text: saved,
+      replyMarkup: { inline_keyboard: [] },
+    });
+    if (edited.ok) return;
+  }
+  await send(chatId, saved);
+};
+
+const handleCallback = async (
+  chatId: string,
+  callbackId: string,
+  data: string,
+  messageId?: number,
+): Promise<void> => {
   const [prefix, action, slug] = data.split(':');
+
+  if (prefix === 'lang' && action) {
+    await handleLanguageCallback(chatId, callbackId, messageId, action);
+    return;
+  }
+
   if (prefix !== 'fb' || !action) {
     await answerCallbackQuery(callbackId);
     return;
   }
+
+  const connection = await getChatConnection(chatId);
+  const preference = connection ? await getPreferenceForTelegram(connection.deviceId) : null;
+  const lang = languageOf(preference);
 
   const labels: Record<string, { en: string; ta: string }> = {
     useful: { en: 'Thanks — noted.', ta: 'நன்றி — பதிவு செய்யப்பட்டது.' },
@@ -314,11 +448,9 @@ const handleCallback = async (chatId: string, callbackId: string, data: string):
     wrong: { en: 'Thanks. We will check the details.', ta: 'நன்றி. விவரங்களைச் சரிபார்ப்போம்.' },
   };
   const label = labels[action] ?? labels.useful;
-  await answerCallbackQuery(callbackId, label.ta);
+  await answerCallbackQuery(callbackId, label[lang]);
 
-  if (!slug) return;
-  const connection = await getChatConnection(chatId);
-  if (!connection) return;
+  if (!slug || !connection) return;
   const placeId = await getPlaceIdBySlug(slug);
   if (!placeId) return;
 
@@ -351,10 +483,12 @@ const handleLocation = async (
   lon: number,
   livePeriod: number | undefined,
   isEdited: boolean,
+  fallbackLang: Language,
 ): Promise<void> => {
   const connection = await getChatConnection(chatId);
   if (!connection) {
-    await send(chatId, renderWelcome('ta'));
+    const picker = renderLanguagePicker(fallbackLang);
+    await send(chatId, renderWelcome(fallbackLang), picker.keyboard);
     return;
   }
 

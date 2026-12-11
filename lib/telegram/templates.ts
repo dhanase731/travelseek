@@ -31,6 +31,10 @@ export type DigestContext = {
 
 const siteUrl = (): string => env.SITE_URL.replace(/\/$/, '');
 
+/** Native name of the message language, shown in /settings and the picker. */
+export const languageName = (lang: Language): string =>
+  lang === 'en' ? 'English' : 'தமிழ்';
+
 const placeName = (place: PlaceCard, lang: Language): string =>
   lang === 'en' ? place.name.en : place.name.ta;
 
@@ -547,8 +551,48 @@ export const renderUnverifiedOnly = (
 
 export const renderWelcome = (lang: Language): string =>
   lang === 'en'
-    ? '<b>Wild Atlas</b>\nSourced, bilingual dossiers for Coimbatore district and 60 km around it.\n\nLink this chat from the website to receive one digest with up to three places. Use /help for commands.'
-    : '<b>வைல்ட் அட்லஸ்</b>\nகோயம்புத்தூர் மாவட்டம் மற்றும் 60 கி.மீ சுற்றளவுக்கான ஆதாரப்பூர்வ, இருமொழி ஆவணங்கள்.\n\nஇணையதளத்திலிருந்து இந்த அரட்டையை இணைத்தால், மூன்று இடங்கள் வரை ஒரு சுருக்கம் பெறலாம். கட்டளைகளுக்கு /help.';
+    ? '<b>Wild Atlas</b>\nSourced, bilingual dossiers for Coimbatore district and 60 km around it.\n\nLink this chat from the website to receive one digest with up to three places. Use /help for commands. Change the message language anytime with /language.'
+    : '<b>வைல்ட் அட்லஸ்</b>\nகோயம்புத்தூர் மாவட்டம் மற்றும் 60 கி.மீ சுற்றளவுக்கான ஆதாரப்பூர்வ, இருமொழி ஆவணங்கள்.\n\nஇணையதளத்திலிருந்து இந்த அரட்டையை இணைத்தால், மூன்று இடங்கள் வரை ஒரு சுருக்கம் பெறலாம். கட்டளைகளுக்கு /help. செய்தி மொழியை /language மூலம் மாற்றலாம்.';
+
+export const renderLanguagePicker = (
+  lang: Language,
+): { text: string; keyboard: TelegramKeyboard } => {
+  const text =
+    lang === 'en'
+      ? [
+          '🌐 <b>Telegram message language</b> · <b>டெலிகிராம் செய்தி மொழி</b>',
+          'Choose English or Tamil for digests, arrival cards and safety alerts.',
+          'சுருக்கங்கள், வருகை அறிவிப்புகள் மற்றும் பாதுகாப்பு எச்சரிக்கைகளுக்கான மொழியைத் தேர்ந்தெடுக்கவும்.',
+        ].join('\n\n')
+      : [
+          '🌐 <b>டெலிகிராம் செய்தி மொழி</b> · <b>Telegram message language</b>',
+          'சுருக்கங்கள், வருகை அறிவிப்புகள் மற்றும் பாதுகாப்பு எச்சரிக்கைகளுக்கான மொழியைத் தேர்ந்தெடுக்கவும்.',
+          'Choose English or Tamil for digests, arrival cards and safety alerts.',
+        ].join('\n\n');
+
+  const mark = (target: Language): string => (lang === target ? '✅ ' : '');
+  return {
+    text,
+    keyboard: {
+      inline_keyboard: [
+        [
+          { text: `${mark('en')}English`, callback_data: 'lang:en' },
+          { text: `${mark('ta')}தமிழ்`, callback_data: 'lang:ta' },
+        ],
+      ],
+    },
+  };
+};
+
+export const renderLanguageSaved = (lang: Language): string =>
+  lang === 'en'
+    ? '✅ <b>Language set to English.</b>\nNew Wild Atlas messages will arrive in English. Change it anytime with /language.'
+    : '✅ <b>மொழி தமிழ் ஆக அமைக்கப்பட்டது.</b>\nவைல்ட் அட்லஸின் புதிய செய்திகள் தமிழில் வரும். /language மூலம் எப்போது வேண்டுமானாலும் மாற்றலாம்.';
+
+export const renderLanguageNeedsLink = (lang: Language): string =>
+  lang === 'en'
+    ? `🔗 <b>Link this chat first</b>\nOpen <a href="${siteUrl()}/settings/telegram">Settings → Telegram</a> on the website, link this chat, then send /language again.`
+    : `🔗 <b>முதலில் இந்த அரட்டையை இணைக்கவும்</b>\nஇணையதளத்தில் <a href="${siteUrl()}/settings/telegram">Settings → Telegram</a> திறந்து இணைத்த பிறகு /language மீண்டும் அனுப்பவும்.`;
 
 export const renderAskCode = (lang: Language): string =>
   lang === 'en'
@@ -578,6 +622,7 @@ export const renderHelp = (lang: Language): string =>
         '/radius 5|10|15|25 — set the radius in km',
         '/pause — pause alerts for 24 hours',
         '/resume — resume alerts',
+        '/language — English or Tamil for every message',
         '/settings — show your current settings',
         '/stop — disable alerts and unlink',
         '/help — this message',
@@ -590,6 +635,7 @@ export const renderHelp = (lang: Language): string =>
         '/radius 5|10|15|25 — கி.மீ ஆரத்தை அமைக்கவும்',
         '/pause — 24 மணி நேரம் அறிவிப்புகளை நிறுத்தவும்',
         '/resume — அறிவிப்புகளை மீண்டும் தொடங்கவும்',
+        '/language — அனைத்து செய்திகளுக்கும் ஆங்கிலம் அல்லது தமிழ்',
         '/settings — தற்போதைய அமைப்புகளைக் காட்டவும்',
         '/stop — அறிவிப்புகளை நிறுத்தி இணைப்பை நீக்கவும்',
         '/help — இந்தச் செய்தி',
@@ -660,7 +706,7 @@ export const renderSettings = (
           `Radius: ${settings.radiusM / 1000} km`,
           `Quiet hours: ${settings.quietStart ?? '—'}–${settings.quietEnd ?? '—'}`,
           `Paused until: ${settings.pausedUntil ?? '—'}`,
-          `Language: ${settings.language}`,
+          `Language: ${languageName(settings.language)} · /language to change`,
         ]
       : [
           '<b>உங்கள் அமைப்புகள்</b>',
@@ -670,7 +716,7 @@ export const renderSettings = (
           `ஆரம்: ${settings.radiusM / 1000} கி.மீ`,
           `அமைதி நேரம்: ${settings.quietStart ?? '—'}–${settings.quietEnd ?? '—'}`,
           `இடைநிறுத்தம்: ${settings.pausedUntil ?? '—'}`,
-          `மொழி: ${settings.language}`,
+          `மொழி: ${languageName(settings.language)} · மாற்ற /language`,
         ];
   return lines.join('\n');
 };

@@ -2422,6 +2422,7 @@ What it must never do:
 | `/start <token>` | Look up the token hash; bind a **pending** connection; ask for the 4-character code shown on the web page. |
 | `/nearby` | If an active live session exists, evaluate now; otherwise explain live location and offer a one-shot location button. |
 | `/radius` | Choose 5 / 10 / 15 / 25 km. |
+| `/language` | Choose English or Tamil for every bot message, digest, and alert. |
 | `/pause` | Pause notifications for 24 hours. |
 | `/resume` | Resume notifications. |
 | `/stop` | Disable notifications and unlink. |

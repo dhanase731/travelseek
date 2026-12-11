@@ -7,7 +7,12 @@ export type TelegramMessage = {
   message_id: number;
   date?: number;
   chat: TelegramChat;
-  from?: { id: number; is_bot?: boolean; first_name?: string };
+  from?: {
+    id: number;
+    is_bot?: boolean;
+    first_name?: string;
+    language_code?: string;
+  };
   text?: string;
   location?: { latitude: number; longitude: number; live_period?: number };
 };
@@ -16,7 +21,7 @@ export type TelegramCallbackQuery = {
   id: string;
   from: { id: number };
   data?: string;
-  message?: { chat: TelegramChat };
+  message?: { chat: TelegramChat; message_id?: number };
 };
 
 export type TelegramUpdate = {
