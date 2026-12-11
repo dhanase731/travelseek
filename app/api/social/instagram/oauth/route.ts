@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { runApi } from '@/lib/api/errors';
 import { parseJsonBody } from '@/lib/api/request';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
+import { getInstagramAuth } from '@/lib/social/credentials';
 import {
   buildMetaInstagramOAuthUrl,
   exchangeMetaOAuthCode,
@@ -20,14 +21,19 @@ export async function GET(): Promise<Response> {
   const state = randomBytes(16).toString('hex');
   const authUrl = buildMetaInstagramOAuthUrl(state);
   const cfg = getMetaOAuthConfig();
+  const connected = await getInstagramAuth();
 
   const response = jsonResponse(
     {
       authUrl,
       state,
       ...cfg,
+      hasInstagramToken: Boolean(connected?.token),
+      hasBusinessAccountId: Boolean(connected?.accountId),
       postDeployNote:
-        'Deploy this app to https://urimaiguide-ten.vercel.app/ and set META_APP_SECRET in environment variables to complete Meta Business Login.',
+        connected?.token
+          ? 'Instagram Business Login is connected. Reconnect only to refresh the access token.'
+          : 'Set META_APP_SECRET in the deployment environment to complete Meta Business Login.',
     },
     { cache: CACHE_CONTROL.noStore },
   );
