@@ -73,11 +73,11 @@ export async function getFacebookAuth(): Promise<PlatformAuth | null> {
   }
 
   // A Meta Business Login token can also search places and read public pages.
+  // Do not reuse the Instagram account id as a Facebook page id.
   const instagram = await getInstagramAuth();
   if (instagram) {
     return {
       token: instagram.token,
-      accountId: instagram.accountId,
       source: instagram.source,
       metadata: instagram.metadata,
     };
