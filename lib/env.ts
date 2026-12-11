@@ -52,6 +52,7 @@ const envSchema = z.object({
   META_CONFIG_ID: z.string().default('2229863315080135'),
   META_REDIRECT_URI: z.string().default('https://travelseek.vercel.app/'),
   META_APP_SECRET: z.string().default(''),
+  META_WEBHOOK_VERIFY_TOKEN: z.string().default(''),
   INSTAGRAM_ACCESS_TOKEN: z.string().default(''),
   INSTAGRAM_BUSINESS_ACCOUNT_ID: z.string().default(''),
   FACEBOOK_ACCESS_TOKEN: z.string().default(''),
