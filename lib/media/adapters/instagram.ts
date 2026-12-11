@@ -87,7 +87,7 @@ const instagramMediaType = (value: string | undefined): DiscoveredMedia['mediaTy
 
 async function discoverInstagramGraph(context: AdapterContext): Promise<AdapterResult> {
   const auth = await getInstagramAuth();
-  if (!auth?.token || !auth.accountId) {
+  if (!auth?.token || !auth.accountId || auth.accountId === 'default') {
     return { items: [], mode: 'graph_api', configured: false, errors: [] };
   }
 
@@ -430,11 +430,14 @@ async function discoverInstagramFirecrawl(context: AdapterContext): Promise<Adap
 
 /**
  * Prefers the official Instagram Graph API when a Business account is
- * connected. Falls back to ScrapeCreators, then Firecrawl search/scrape.
+ * connected and returns results. Falls back to ScrapeCreators, then Firecrawl
+ * search/scrape. Graph can be configured but still yield nothing (for example
+ * when the token lacks location-search permission), so only a non-empty result
+ * wins over the public provider.
  */
 export async function discoverInstagram(context: AdapterContext): Promise<AdapterResult> {
   const graph = await discoverInstagramGraph(context);
-  if (graph.items.length > 0 || graph.configured) return graph;
+  if (graph.items.length > 0) return graph;
 
   const scrapeCreators = await discoverInstagramScrapeCreators(context);
   if (scrapeCreators.items.length > 0 || scrapeCreators.configured) {

@@ -2,6 +2,7 @@ import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { integrationCredential } from '@/db/schema/media';
 import { env } from '@/lib/env';
+import { resolveInstagramAccountId } from './account-id';
 
 export interface PlatformAuth {
   token: string;
@@ -43,12 +44,14 @@ async function readCredential(provider: 'INSTAGRAM' | 'FACEBOOK' | 'YOUTUBE'): P
 export async function getInstagramAuth(): Promise<PlatformAuth | null> {
   const stored = await readCredential('INSTAGRAM');
   if (stored) {
-    const businessId =
-      stored.accountId ||
-      (typeof stored.metadata?.instagramBusinessAccountId === 'string'
-        ? stored.metadata.instagramBusinessAccountId
-        : undefined);
-    if (businessId) return { ...stored, accountId: businessId };
+    const businessId = resolveInstagramAccountId({
+      accountId: stored.accountId,
+      metadata: stored.metadata,
+      envAccountId: env.INSTAGRAM_BUSINESS_ACCOUNT_ID,
+    });
+    return businessId
+      ? { ...stored, accountId: businessId }
+      : { ...stored, accountId: undefined };
   }
 
   if (env.INSTAGRAM_ACCESS_TOKEN && env.INSTAGRAM_BUSINESS_ACCOUNT_ID) {
@@ -202,7 +205,7 @@ export const getIntegrationStatus = async (): Promise<IntegrationStatus> => {
   const [instagram, facebook] = await Promise.all([getInstagramAuth(), getFacebookAuth()]);
   return {
     instagram: {
-      configured: Boolean(instagram?.token && instagram.accountId),
+      configured: Boolean(instagram?.token),
       source: instagram?.source ?? null,
       accountId: instagram?.accountId ?? null,
       hasBusinessAccount: Boolean(instagram?.accountId),
