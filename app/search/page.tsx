@@ -1371,8 +1371,8 @@ function SearchPageContent() {
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="px-2 py-0.5 rounded-full bg-[#e1ede7] border border-[#b9d6c8] text-[#153e31] font-mono text-[9.5px] font-semibold uppercase">
-                                  {place.source === 'GOOGLE_PLACES'
-                                    ? 'GOOGLE PLACES'
+                                  {place.source === 'GEOAPIFY'
+                                    ? 'GEOAPIFY'
                                     : place.source === 'WEB_TOURISM'
                                     ? 'WEB DISCOVERY'
                                     : 'SOURCED DOSSIER'}

@@ -1,6 +1,6 @@
 import { cached } from '@/lib/cache';
 import { env } from '@/lib/env';
-import { getPlacePhotoUrls, searchPlacesByText } from '@/lib/places/google-places';
+import { getPlaceDetails, getPlacePhotoUrls, searchPlacesByText } from '@/lib/places/geoapify';
 import { isTourismVideoTitle } from '@/lib/search/tourism';
 import { searchYouTubePublic } from '@/lib/social/youtube-public';
 
@@ -370,13 +370,13 @@ async function fetchOpenverseImages(
   }
 }
 
-async function fetchGooglePlaceImages(
+async function fetchGeoapifyPlaceImages(
   name: string,
   lat?: number | null,
   lon?: number | null,
   limit = 3,
 ): Promise<OnlinePlaceImage[]> {
-  if (!env.GOOGLE_PLACES_API_KEY) return [];
+  if (!env.GEOAPIFY_API_KEY) return [];
   try {
     const center =
       typeof lat === 'number' && typeof lon === 'number'
@@ -385,13 +385,23 @@ async function fetchGooglePlaceImages(
     const found = await searchPlacesByText(`${cleanPlaceName(name)} Coimbatore`, center, 35_000);
     const first = found[0];
     if (!first) return [];
-    return getPlacePhotoUrls(first, limit).map((url) => ({
+    // Search results carry Wikipedia media when Geoapify has it; details add
+    // websites and opening hours without another place search.
+    const details = await getPlaceDetails(first.place_id).catch(() => null);
+    const place = details
+      ? {
+          ...details,
+          photos: details.photos?.length ? details.photos : first.photos,
+          website: details.website ?? first.website,
+        }
+      : first;
+    return getPlacePhotoUrls(place, limit).map((url) => ({
       url,
       width: 800,
       height: 600,
-      license: 'Google Places Photo',
-      attribution: first.name,
-      sourceUrl: null,
+      license: 'Geoapify / Wikipedia',
+      attribution: place.name,
+      sourceUrl: place.website ?? null,
     }));
   } catch {
     return [];
@@ -422,7 +432,7 @@ async function fetchYouTubeFallbackImage(
 
 /**
  * Resolves live online photos for a place without requiring Firecrawl.
- * Queries Wikimedia Commons, Wikipedia, Openverse, Google Places (when configured),
+ * Queries Wikimedia Commons, Wikipedia, Openverse, Geoapify Places (when configured),
  * and YouTube public thumbnails, caching results per place key.
  */
 export async function fetchOnlinePlaceImages(
@@ -461,11 +471,11 @@ export async function fetchOnlinePlaceImages(
     if (results.length < limit) pushUnique(openverse);
 
     if (results.length === 0) {
-      const [google, yt] = await Promise.all([
-        fetchGooglePlaceImages(query.name, query.lat, query.lon, limit),
+      const [places, yt] = await Promise.all([
+        fetchGeoapifyPlaceImages(query.name, query.lat, query.lon, limit),
         fetchYouTubeFallbackImage(query.name, query.facets ?? []),
       ]);
-      pushUnique(google);
+      pushUnique(places);
       if (results.length === 0) pushUnique(yt);
     }
 

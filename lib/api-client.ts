@@ -232,7 +232,7 @@ export const api = {
       body: JSON.stringify(params),
     }),
 
-  // Social Media Recommendations (Google Places New + YouTube + Instagram + Facebook)
+  // Social Media Recommendations (Geoapify Places + YouTube + Instagram + Facebook)
   socialRecommend: (params?: {
     query?: string;
     instagramUrl?: string;

@@ -5,7 +5,7 @@ import { enforceRateLimit, RATE_RULES } from '@/lib/api/rate';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
 import { convexHull, inRegion } from '@/lib/geo';
 import { resolveFastPlaceImageUrl } from '@/lib/media/online-images';
-import { crawlGoogleTourismRadius, toNearbyPlaceCard } from '@/lib/places/google-places';
+import { crawlTourismRadius, toNearbyPlaceCard } from '@/lib/places/geoapify';
 import {
   discoverTourismSpotsNearby,
   mergeNearbyDiscovery,
@@ -35,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     const meta = { radiusM: parsed.radiusM, generatedAt: new Date().toISOString() };
 
     const regionInside = inRegion(parsed.lat, parsed.lon);
-    // Stage 1: Crawl Google Places (plus local DB) inside radius FIRST
+    // Stage 1: Crawl Geoapify Places (plus local DB) inside radius FIRST
     const [dbPlaces, gpNearby] = await Promise.all([
       regionInside
         ? getNearbyPlaceCards({
@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
             limit: 50,
           })
         : Promise.resolve([]),
-      crawlGoogleTourismRadius(parsed.lat, parsed.lon, parsed.radiusM).catch(() => []),
+      crawlTourismRadius(parsed.lat, parsed.lon, parsed.radiusM).catch(() => []),
     ]);
 
     // Stage 2: Move on to tourism-defined web & social video crawling inside the same radius

@@ -72,7 +72,7 @@ as places. A spot linked to a reviewed place keeps that place's access status
 ### Official APIs (RUN IF CONFIGURED)
 - **YouTube Data API** (`YOUTUBE_API_KEY`): Optional - falls back to Firecrawl
 - **Reddit API** (`REDDIT_CLIENT_ID/SECRET`): Optional - falls back to Firecrawl
-- **Google Places API** (`GOOGLE_PLACES_API_KEY`): Disabled for now; the trending layer returns an empty state
+- **Geoapify Places + Geocoding** (`GEOAPIFY_API_KEY`): Nearby discovery, trending, and place photos (replaces the paid Google Places API)
 - **RSS Feeds** (`NEWS_RSS_FEEDS`): Always active - The Hindu, TOI, DT Next, New Indian Express
 - **OSM Notes**: Always active - OpenStreetMap notes
 - **Wikimedia**: For documentation scoring
@@ -160,7 +160,8 @@ FIRECRAWL_API_KEY=your_firecrawl_key
 FIRECRAWL_API_BASE=https://api.firecrawl.dev/v2
 
 # OPTIONAL - run only if set
-GOOGLE_PLACES_API_KEY=
+GEOAPIFY_API_KEY=
+GOOGLE_PLACES_API_KEY= # legacy photo-ref proxy only
 YOUTUBE_API_KEY=
 REDDIT_CLIENT_ID=
 REDDIT_CLIENT_SECRET=

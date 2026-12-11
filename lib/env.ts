@@ -16,7 +16,7 @@ const envSchema = z.object({
   RATE_LIMIT_SALT: z.string().default('wild-atlas-rate-limit'),
 
   ORS_API_KEY: z.string().default(''),
-  ORS_MATRIX_URL: z.string().default('https://api.openrouteservice.org/v2/matrix/driving-car'),
+  ORS_MATRIX_URL: z.string().default('https://api.heigit.org/openrouteservice/v2/matrix/driving-car'),
 
   TELEGRAM_BOT_TOKEN: z.string().default(''),
   TELEGRAM_BOT_USERNAME: z.string().default('WildAtlasBot'),
@@ -31,6 +31,9 @@ const envSchema = z.object({
   IMAGE_BASE_URL: z.string().default(''),
   PMTILES_URL: z.string().default(''),
 
+  // Geoapify replaces the paid Google Places API for place search and photos.
+  GEOAPIFY_API_KEY: z.string().default(''),
+  // Kept only so legacy Google photo references can still be proxied.
   GOOGLE_PLACES_API_KEY: z.string().default(''),
   YOUTUBE_API_KEY: z.string().default(''),
   FIRECRAWL_API_KEY: z.string().default(''),
@@ -47,7 +50,7 @@ const envSchema = z.object({
 
   META_APP_ID: z.string().default('2133308093945557'),
   META_CONFIG_ID: z.string().default('2229863315080135'),
-  META_REDIRECT_URI: z.string().default('https://urimaiguide-ten.vercel.app/api/integrations/instagram/callback'),
+  META_REDIRECT_URI: z.string().default('https://travelseek.vercel.app/'),
   META_APP_SECRET: z.string().default(''),
   INSTAGRAM_ACCESS_TOKEN: z.string().default(''),
   INSTAGRAM_BUSINESS_ACCOUNT_ID: z.string().default(''),

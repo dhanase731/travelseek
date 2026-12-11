@@ -17,12 +17,12 @@ import {
   resolveDestinationCenter,
 } from '@/lib/places/web-tourism-discovery';
 import {
-  crawlGoogleTourismRadius,
-  geocodePlaceWithGoogleFirst,
+  crawlTourismRadius,
+  geocodePlaceWithGeoapify,
   getTrendingPlacesInRegion,
-  googlePlaceToPlaceCard,
-  type GooglePlace,
-} from '@/lib/places/google-places';
+  hasPlacesProvider,
+  placeToCard,
+} from '@/lib/places/geoapify';
 import type { Facet } from '@/lib/taxonomy';
 import { discoverFacebookPosts, type FacebookRecommendationItem } from './facebook';
 import { buildTourismSearchQueries, type TourismSearchAnchor } from './tourism';
@@ -50,7 +50,7 @@ export interface SocialRecommendedPlace {
   rating: number | null;
   reviewCount: number | null;
   photos: string[];
-  source: 'CATALOG' | 'GOOGLE_PLACES' | 'WEB_TOURISM';
+  source: 'CATALOG' | 'GEOAPIFY' | 'WEB_TOURISM';
   dossierUrl: string | null;
   directionsUrl: string;
   wikipedia: WikipediaHistory | null;
@@ -82,7 +82,7 @@ export interface SocialRecommendationsResponse {
   /** Social posts already stored in the database, grouped by their spot. */
   mediaSpots: MediaSpotDTO[];
   providers: {
-    googlePlaces: 'active' | 'unconfigured';
+    geoapify: 'active' | 'unconfigured';
     youtube: 'youtube_api' | 'firecrawl_oembed' | 'none';
     instagram: 'graph_api' | 'scrapecreators' | 'firecrawl' | 'public_rss' | 'none';
     facebook: 'scrapecreators' | 'firecrawl' | 'none';
@@ -219,7 +219,7 @@ async function resolveTownFromQuery(
 }
 
 /**
- * Generates multi-source travel recommendations across verified dossiers, Google Places (New),
+ * Generates multi-source travel recommendations across verified dossiers, Geoapify Places,
  * YouTube videos/reels, and Instagram public/Graph API posts.
  */
 export async function getSocialRecommendations(
@@ -274,7 +274,7 @@ export async function getSocialRecommendations(
   }
   if (!hasViewport && pointLookupTerm) {
     // Always resolve point from Google first, then Photon/Wikipedia
-    const gpCenter = await geocodePlaceWithGoogleFirst(pointLookupTerm).catch(() => null);
+    const gpCenter = await geocodePlaceWithGeoapify(pointLookupTerm).catch(() => null);
     resolvedFromLinkOrText = gpCenter
       ? { name: gpCenter.name, lat: gpCenter.lat, lon: gpCenter.lon }
       : await resolveDestinationCenter(pointLookupTerm).catch(() => null);
@@ -312,7 +312,7 @@ export async function getSocialRecommendations(
       facebook: [],
       mediaSpots: [],
       providers: {
-        googlePlaces: process.env.GOOGLE_PLACES_API_KEY ? 'active' : 'unconfigured',
+        geoapify: hasPlacesProvider() ? 'active' : 'unconfigured',
         youtube: 'none',
         instagram: 'none',
         facebook: 'none',
@@ -335,8 +335,8 @@ export async function getSocialRecommendations(
   }
 
   const radiusM = input.radiusM ?? 5000;
-  // Stage 1: Crawl DB + Google Places inside radius FIRST
-  const [catalogNearby, catalogSearch, googleResults] = await Promise.all([
+  // Stage 1: Crawl DB + Geoapify Places inside radius FIRST
+  const [catalogNearby, catalogSearch, placeProviderResults] = await Promise.all([
     hasViewport
       ? getNearbyPlaceCards({
           lat: center.lat,
@@ -352,7 +352,7 @@ export async function getSocialRecommendations(
       limit: 12,
     }).catch(() => []),
     hasViewport
-      ? crawlGoogleTourismRadius(center.lat, center.lng, radiusM, cleanTextQuery || extractedTerms.slice(0, 2).join(' ')).catch(() => [])
+      ? crawlTourismRadius(center.lat, center.lng, radiusM, cleanTextQuery || extractedTerms.slice(0, 2).join(' ')).catch(() => [])
       : getTrendingPlacesInRegion(),
   ]);
 
@@ -380,7 +380,7 @@ export async function getSocialRecommendations(
       nameTa: null,
       facets: spot.facets,
     })),
-    ...googleResults.slice(0, 5).map((place) => ({
+    ...placeProviderResults.slice(0, 5).map((place) => ({
       name: place.name,
       nameTa: null,
       facets: null,
@@ -403,7 +403,7 @@ export async function getSocialRecommendations(
   const allAnchorNames = [
     ...catalogNearby.slice(0, 8).map((card) => card.name.en),
     ...webDiscovery.spots.slice(0, 10).map((spot) => spot.name),
-    ...googleResults.slice(0, 5).map((place) => place.name),
+    ...placeProviderResults.slice(0, 5).map((place) => place.name),
     ...catalogSearch.slice(0, 4).map((card) => card.name.en),
   ];
   const knownLabels = Array.from(
@@ -618,8 +618,8 @@ export async function getSocialRecommendations(
     });
   }
 
-  for (const gp of googleResults) {
-    const mapped = googlePlaceToPlaceCard(gp);
+  for (const gp of placeProviderResults) {
+    const mapped = placeToCard(gp);
     if (seenKeys.has(gp.place_id) || seenKeys.has(mapped.slug)) {
       continue;
     }
@@ -650,7 +650,7 @@ export async function getSocialRecommendations(
       rating: mapped.rating ?? null,
       reviewCount: mapped.reviewCount ?? null,
       photos: mapped.photos,
-      source: 'GOOGLE_PLACES',
+      source: 'GEOAPIFY',
       dossierUrl: `/place/${mapped.slug}`,
       directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${mapped.accessPoint.lat},${mapped.accessPoint.lon}`,
       wikipedia: null,
@@ -825,7 +825,7 @@ export async function getSocialRecommendations(
     facebook: facebookFence.kept,
     mediaSpots: fencedSpots,
     providers: {
-      googlePlaces: process.env.GOOGLE_PLACES_API_KEY ? 'active' : 'unconfigured',
+      geoapify: hasPlacesProvider() ? 'active' : 'unconfigured',
       youtube: ytDiscovery.mode,
       instagram: igDiscovery.mode,
       facebook: fbDiscovery.mode,

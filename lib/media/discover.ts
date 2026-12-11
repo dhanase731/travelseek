@@ -1121,7 +1121,7 @@ const storedQueryTerms = (query: string): string[] => {
  *
  * This is the dynamic, credential-free counterpart to `discoverMedia`: the
  * search and map surfaces call it on every request so seeded/archived posts
- * stay visible even when no live Firecrawl, YouTube, Google Places or Meta
+ * stay visible even when no live Firecrawl, YouTube, Geoapify or Meta
  * credentials are configured.
  */
 export async function loadStoredMediaSpots(

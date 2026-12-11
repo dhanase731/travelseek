@@ -8,7 +8,7 @@ import { enforceRateLimit, RATE_RULES } from '@/lib/api/rate';
 import { deviceCookie, ensureDevice, parseJsonBody, withSetCookie } from '@/lib/api/request';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
 import { convexHull, haversineMeters, inRegion } from '@/lib/geo';
-import { searchPlacesNearby, toNearbyPlaceCard } from '@/lib/places/google-places';
+import { searchPlacesNearby, toNearbyPlaceCard } from '@/lib/places/geoapify';
 import {
   discoverTourismSpotsNearby,
   mergeNearbyDiscovery,

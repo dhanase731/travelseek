@@ -11,7 +11,7 @@ const placeFilter = args.find((arg) => arg.startsWith('--place='))?.split('=')[1
 const townFilter = args.find((arg) => arg.startsWith('--town='))?.split('=')[1] ?? null;
 
 const ORS_URL =
-  process.env.ORS_MATRIX_URL ?? 'https://api.openrouteservice.org/v2/matrix/driving-car';
+  process.env.ORS_MATRIX_URL ?? 'https://api.heigit.org/openrouteservice/v2/matrix/driving-car';
 const ORS_KEY = process.env.ORS_API_KEY ?? '';
 
 const SOURCE_CHUNK = 20;

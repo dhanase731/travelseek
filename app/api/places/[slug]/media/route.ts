@@ -7,7 +7,7 @@ import { enforceRateLimit, RATE_RULES } from '@/lib/api/rate';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
 import { getPlaceMedia } from '@/lib/media/discover';
 import type { MediaAssetDTO } from '@/lib/media/types';
-import { getPlaceDetails } from '@/lib/places/google-places';
+import { getPlaceDetails } from '@/lib/places/geoapify';
 import {
   discoverTourismVideosForPlace,
   getRegisteredWebSpot,

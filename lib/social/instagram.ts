@@ -71,9 +71,7 @@ const REGION_PLACE_HINTS = [
 export const getMetaOAuthConfig = (): MetaOAuthConfig => ({
   clientId: env.META_APP_ID || '2133308093945557',
   configId: env.META_CONFIG_ID || '2229863315080135',
-  redirectUri:
-    env.META_REDIRECT_URI ||
-    'https://urimaiguide-ten.vercel.app/api/integrations/instagram/callback',
+  redirectUri: env.META_REDIRECT_URI || 'https://travelseek.vercel.app/',
   hasAppSecret: Boolean(env.META_APP_SECRET),
   hasInstagramToken: Boolean(env.INSTAGRAM_ACCESS_TOKEN),
   hasBusinessAccountId: Boolean(env.INSTAGRAM_BUSINESS_ACCOUNT_ID),

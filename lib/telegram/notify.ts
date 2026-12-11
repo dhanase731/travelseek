@@ -17,7 +17,7 @@ import { decodeGeohash, distanceBand, encodeGeohash, haversineMeters, inRegion }
 import { logEvent } from '@/lib/logger';
 import { sendSafetyAlertsForDevice } from '@/lib/alerts/deliver';
 import { loadStoredMediaSpots } from '@/lib/media/discover';
-import { searchPlacesNearby, toNearbyPlaceCard } from '@/lib/places/google-places';
+import { searchPlacesNearby, toNearbyPlaceCard } from '@/lib/places/geoapify';
 import {
   discoverSocialVideoSignals,
   type SocialVideoSignalSet,

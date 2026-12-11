@@ -6,8 +6,8 @@ import { fetchOnlinePlaceImages } from '@/lib/media/online-images';
 import {
   getPlaceDetails,
   getPlacePhotoUrls,
-  mapGoogleTypesToFacets,
-} from '@/lib/places/google-places';
+  mapPlaceTypesToFacets,
+} from '@/lib/places/geoapify';
 import {
   buildWebSpotDossier,
   resolveWebSpotBySlug,
@@ -94,7 +94,7 @@ export async function GET(
               url,
               width: 800,
               height: 600,
-              license: 'Google Places Photo',
+              license: 'Geoapify / Wikipedia',
               attribution: gp.name,
               sourceUrl: null,
             }))
@@ -128,13 +128,13 @@ export async function GET(
         });
       }
       sources.push({
-        id: 'src-google',
+        id: 'src-geoapify',
         grade: 'B',
-        kind: 'Google Places API (New)',
+        kind: 'Geoapify Places (OpenStreetMap)',
         title: gp.name,
-        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gp.name)}&query_place_id=${encodeURIComponent(gp.place_id)}`,
+        url: `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lon}#map=17/${point.lat}/${point.lon}`,
         retrievedAt: new Date().toISOString().slice(0, 10),
-        notes: gp.rating ? `Rating ${gp.rating} (${gp.user_ratings_total ?? 0} reviews)` : null,
+        notes: gp.formatted_address || null,
       });
 
       const dossier: Dossier = {
@@ -144,7 +144,7 @@ export async function GET(
         story: { en: historyText, ta: historyText },
         body: {
           documented: {
-            en: `${gp.formatted_address}${gp.rating ? `\nGoogle Rating: ${gp.rating.toFixed(1)} (${gp.user_ratings_total ?? 0} reviews)` : ''}`,
+            en: gp.formatted_address,
             ta: gp.formatted_address,
           },
           lore: wiki ? { en: wiki.historyExcerpt || wiki.summary, ta: wiki.historyExcerpt || wiki.summary } : null,
@@ -156,7 +156,7 @@ export async function GET(
               }
             : null,
         },
-        facets: mapGoogleTypesToFacets(gp.types, gp.name),
+        facets: mapPlaceTypesToFacets(gp.types, gp.name),
         accessStatus: gp.opening_hours?.open_now === false ? 'SEASONAL' : 'OPEN',
         accessPoint: point,
         accessPointLabel: { en: gp.vicinity || gp.formatted_address, ta: gp.vicinity || gp.formatted_address },
@@ -164,7 +164,7 @@ export async function GET(
         culturalStatus: 'SECULAR',
         confidence: wiki ? 'PARTIAL' : 'UNVERIFIED',
         lastVerifiedAt: new Date().toISOString().slice(0, 10),
-        verifiedBy: 'Google Places & Wikipedia',
+        verifiedBy: 'Geoapify & Wikipedia',
         sources,
         claims: [],
         images: resolvedImages,

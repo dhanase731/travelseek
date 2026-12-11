@@ -2,7 +2,7 @@ import { cached } from '@/lib/cache';
 import { haversineMeters } from '@/lib/geo';
 import { reverseGeocode } from '@/lib/media/geocode';
 import { resolveFastPlaceImageUrl, toRenderableImageUrl } from '@/lib/media/online-images';
-import { geocodePlaceWithGoogleFirst } from '@/lib/places/google-places';
+import { geocodePlaceWithGeoapify } from '@/lib/places/geoapify';
 import { isTourismQuery, isTourismVideoTitle } from '@/lib/search/tourism';
 import { extractMentionedLocations, searchInstagramViaBingRss } from '@/lib/social/instagram';
 import { buildTourismSearchQueries, isTourismSocialContent } from '@/lib/social/tourism';
@@ -1063,7 +1063,7 @@ async function reverseAreaFast(
 
 /**
  * Resolves a searched city, town, or tourism landmark outside the local DB
- * to exact center coordinates `(lat, lon)` using Google Places first, then Photon and Wikipedia.
+ * to exact center coordinates `(lat, lon)` using Geoapify first, then Photon and Wikipedia.
  */
 export async function resolveDestinationCenter(
   query: string,
@@ -1076,7 +1076,7 @@ export async function resolveDestinationCenter(
   if (target.length < 3) return null;
 
   return cached(`resolve-dest:v2:${target.toLowerCase()}`, 30 * 60 * 1000, async () => {
-    const gp = await withTimeout(geocodePlaceWithGoogleFirst(target), 2_800, null);
+    const gp = await withTimeout(geocodePlaceWithGeoapify(target), 2_800, null);
     if (gp) return { name: gp.name, lat: gp.lat, lon: gp.lon };
 
     const [photonHit, wikiHit] = await Promise.all([
@@ -1477,7 +1477,7 @@ export function webSpotToPlaceCard(spot: WebTourismSpot): PlaceCard {
 }
 
 /**
- * Merges DB catalog places, Google Places cards, and Web/Social discovered spots,
+ * Merges DB catalog places, Geoapify place cards, and Web/Social discovered spots,
  * strictly enforcing `distanceM <= radiusM`, deduplicating duplicates across sources,
  * and prioritizing hidden gems & creator-verified spots.
  */

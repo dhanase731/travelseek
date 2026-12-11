@@ -169,7 +169,7 @@ export type SocialRecommendedPlaceDto = {
   rating: number | null;
   reviewCount: number | null;
   photos: string[];
-  source: 'CATALOG' | 'GOOGLE_PLACES' | 'WEB_TOURISM';
+  source: 'CATALOG' | 'GEOAPIFY' | 'WEB_TOURISM';
   dossierUrl: string | null;
   directionsUrl: string;
   wikipedia: {
@@ -288,7 +288,7 @@ export type SocialRecommendResponse = {
   /** Social posts already stored in the database, grouped by their spot. */
   mediaSpots: MediaSpotDTO[];
   providers: {
-    googlePlaces: 'active' | 'unconfigured';
+    geoapify: 'active' | 'unconfigured';
     youtube: 'youtube_api' | 'firecrawl_oembed' | 'none';
     instagram: 'graph_api' | 'firecrawl' | 'public_rss' | 'none';
     facebook: 'firecrawl' | 'none';

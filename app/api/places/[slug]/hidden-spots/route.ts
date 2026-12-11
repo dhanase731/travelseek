@@ -6,7 +6,7 @@ import { int, iso, num, toRows } from '@/db/queries/util';
 import { badRequest, runApi } from '@/lib/api/errors';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
 import { haversineMeters } from '@/lib/geo';
-import { crawlGoogleTourismRadius, mapGoogleTypesToFacets, toNearbyPlaceCard } from '@/lib/places/google-places';
+import { crawlTourismRadius, mapPlaceTypesToFacets, toNearbyPlaceCard } from '@/lib/places/geoapify';
 import { discoverTourismSpotsNearby } from '@/lib/places/web-tourism-discovery';
 import { TOURISM_HINT_RE } from '@/lib/search/tourism';
 import { assessTourismContent } from '@/lib/social/tourism';
@@ -397,7 +397,7 @@ export async function GET(
         lat: spotLat,
         lon: spotLon,
         distanceM,
-        facets: mapGoogleTypesToFacets([], name),
+        facets: mapPlaceTypesToFacets([], name),
         tag: 'HIDDEN_GEM',
         source: 'SOCIAL',
         obscurityScore: null,
@@ -428,7 +428,7 @@ export async function GET(
       .slice(0, limit);
 
     // If local DB spots inside radius are sparse (e.g., searched cities or web/social spots),
-    // crawl Google Places inside radius first, then move on to tourism-defined keyword crawling.
+    // crawl Geoapify Places inside radius first, then move on to tourism-defined keyword crawling.
     if (unique.length < limit) {
       const seenKeys = new Set(
         unique.map((u) => u.name.en.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()),
@@ -436,7 +436,7 @@ export async function GET(
       const excludeKey = excludeName.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
       const [gpList, webRes] = await Promise.all([
-        crawlGoogleTourismRadius(lat, lon, Math.min(radiusM, 25_000), filterQuery || undefined).catch(() => []),
+        crawlTourismRadius(lat, lon, Math.min(radiusM, 25_000), filterQuery || undefined).catch(() => []),
         discoverTourismSpotsNearby({
           lat,
           lon,

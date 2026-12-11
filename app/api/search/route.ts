@@ -5,7 +5,7 @@ import { parseFacets, parseWithin } from '@/lib/api/query';
 import { enforceRateLimit, RATE_RULES } from '@/lib/api/rate';
 import { CACHE_CONTROL, jsonResponse } from '@/lib/api/respond';
 import { resolveFastPlaceImageUrl } from '@/lib/media/online-images';
-import { crawlGoogleTourismRadius, toNearbyPlaceCard } from '@/lib/places/google-places';
+import { crawlTourismRadius, toNearbyPlaceCard } from '@/lib/places/geoapify';
 import {
   discoverTourismSpotsNearby,
   extractTourismPlaceCandidatesFromTitle,
@@ -228,7 +228,7 @@ export async function GET(request: Request): Promise<Response> {
           ? intent.keywords.join(' ')
           : effectiveRawQuery
         ).trim();
-        const gpMatches = await crawlGoogleTourismRadius(
+        const gpMatches = await crawlTourismRadius(
           resolvedDest.lat,
           resolvedDest.lon,
           radiusM,

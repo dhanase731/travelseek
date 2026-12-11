@@ -684,7 +684,7 @@ export function AlertsSettingsClient() {
                 Social Discovery &amp; Instagram Graph OAuth
               </h2>
               <p className="text-[13px] text-[#525650] mt-0.5">
-                Google Places (New) and YouTube recommend right now; connect Instagram Business Login after deploying to {igOAuth?.redirectUri ?? 'https://urimaiguide-ten.vercel.app/'}.
+                Geoapify Places and YouTube recommend right now; connect Instagram Business Login after deploying to {igOAuth?.redirectUri ?? 'https://travelseek.vercel.app/'}.
               </p>
             </div>
             {igOAuth && (
@@ -700,7 +700,7 @@ export function AlertsSettingsClient() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-[11px]">
             <div className="p-3.5 rounded-[10px] bg-[#f2efe9] border border-[#e6e1d8]">
-              <p className="text-[#525650]">GOOGLE PLACES (NEW)</p>
+              <p className="text-[#525650]">GEOAPIFY PLACES</p>
               <p className="text-[#153e31] font-semibold mt-0.5">ACTIVE</p>
             </div>
             <div className="p-3.5 rounded-[10px] bg-[#f2efe9] border border-[#e6e1d8]">

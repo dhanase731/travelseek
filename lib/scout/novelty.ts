@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
  * Novelty Detection - Check documentation gap for candidates
- * Uses Google Places, OSM, Wikidata, Wikipedia to measure documentation density
+ * Uses Geoapify Places, OSM, Wikidata, Wikipedia to measure documentation density
  */
 
 import { db } from '@/db/client';
@@ -62,8 +62,8 @@ export async function checkNovelty(batchSize: number = 20): Promise<{ processed:
  * Assess novelty for a single candidate
  */
 async function assessNovelty(cand: any): Promise<NoveltyResult> {
-  // Check Google Places
-  const googleCheck = await checkGooglePlaces(cand);
+  // Check the place provider (Geoapify)
+  const placeCheck = await checkPlaceProvider(cand);
   
   // Check OSM
   const osmCheck = await checkOSM(cand);
@@ -78,9 +78,9 @@ async function assessNovelty(cand: any): Promise<NoveltyResult> {
   const internalCheck = await checkInternalCorpus(cand);
   
   const documentation: DocumentationCheck = {
-    googlePresent: googleCheck.present,
-    reviews: googleCheck.reviews,
-    photos: googleCheck.photos,
+    googlePresent: placeCheck.present,
+    reviews: placeCheck.reviews,
+    photos: placeCheck.photos,
     osmPresent: osmCheck,
     wikidata: wikidataCheck,
     wikipedia: wikipediaCheck,
@@ -89,8 +89,8 @@ async function assessNovelty(cand: any): Promise<NoveltyResult> {
   // Calculate documentation score (0-10 scale)
   // log1p(reviews) + log1p(photos) + log1p(articles) + log1p(osm) + log1p(wikidata + wikipedia)
   const docScore = 
-    Math.log1p(googleCheck.reviews) +
-    Math.log1p(googleCheck.photos) +
+    Math.log1p(placeCheck.reviews) +
+    Math.log1p(placeCheck.photos) +
     Math.log1p(internalCheck.articles) +
     (osmCheck ? Math.log1p(1) : 0) +
     (wikidataCheck || wikipediaCheck ? Math.log1p(1) : 0);
@@ -98,9 +98,9 @@ async function assessNovelty(cand: any): Promise<NoveltyResult> {
   // Classify novelty
   let novelty: 'NEW_TO_CORPUS' | 'KNOWN_LOW_DOC' | 'KNOWN';
   
-  if (!googleCheck.present && !osmCheck && !wikidataCheck && !wikipediaCheck && !internalCheck.present) {
+  if (!placeCheck.present && !osmCheck && !wikidataCheck && !wikipediaCheck && !internalCheck.present) {
     novelty = 'NEW_TO_CORPUS';
-  } else if (googleCheck.reviews < 10 && googleCheck.photos < 5 && docScore < 3) {
+  } else if (placeCheck.reviews < 10 && placeCheck.photos < 5 && docScore < 3) {
     novelty = 'KNOWN_LOW_DOC';
   } else {
     novelty = 'KNOWN';
@@ -114,9 +114,8 @@ async function assessNovelty(cand: any): Promise<NoveltyResult> {
   };
 }
 
-async function checkGooglePlaces(cand: any): Promise<{ present: boolean; reviews: number; photos: number }> {
-  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (!apiKey || !cand.centroid) {
+async function checkPlaceProvider(cand: any): Promise<{ present: boolean; reviews: number; photos: number }> {
+  if (!cand.centroid) {
     return { present: false, reviews: 0, photos: 0 };
   }
   
@@ -125,7 +124,7 @@ async function checkGooglePlaces(cand: any): Promise<{ present: boolean; reviews
     const coords = parseCentroid(cand.centroid);
     if (!coords) return { present: false, reviews: 0, photos: 0 };
     
-    const { searchPlacesNearby } = await import('@/lib/places/google-places');
+    const { searchPlacesNearby } = await import('@/lib/places/geoapify');
     const results = await searchPlacesNearby(coords.lat, coords.lon, 500);
 
     if (results.length > 0) {
@@ -147,19 +146,12 @@ async function checkGooglePlaces(cand: any): Promise<{ present: boolean; reviews
   }
 }
 
-async function getPlaceDetails(placeId: string, apiKey: string): Promise<any> {
-  const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=user_ratings_total,photos&key=${apiKey}`;
-  const response = await fetch(url);
-  const data = await response.json();
-  return data.result || {};
-}
-
-function checkNameMatch(candidateVariants: any[], googleName: string): number {
-  const googleLower = googleName.toLowerCase();
+function checkNameMatch(candidateVariants: any[], placeName: string): number {
+  const placeLower = placeName.toLowerCase();
   let maxScore = 0;
   
   for (const variant of candidateVariants) {
-    const score = stringSimilarity(variant.text.toLowerCase(), googleLower);
+    const score = stringSimilarity(variant.text.toLowerCase(), placeLower);
     maxScore = Math.max(maxScore, score);
   }
   

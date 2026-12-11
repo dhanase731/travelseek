@@ -13,6 +13,16 @@ const originOf = (value: string): string | null => {
 const isDev = process.env.NODE_ENV !== 'production';
 
 export function middleware(request: NextRequest): NextResponse {
+  // Meta Business Login is registered with the site root as its redirect URI.
+  // Forward the OAuth code to the callback route without changing the URI that
+  // is sent to (and verified by) Meta during the token exchange.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === '/' && searchParams.has('code') && searchParams.has('state')) {
+    const callback = request.nextUrl.clone();
+    callback.pathname = '/api/integrations/instagram/callback';
+    return NextResponse.redirect(callback);
+  }
+
   const response = NextResponse.next();
 
   const assets =

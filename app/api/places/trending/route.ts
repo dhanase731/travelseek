@@ -1,7 +1,12 @@
-import { getTrendingPlacesInRegion, googlePlaceToPlaceCard } from '@/lib/places/google-places';
+import {
+  getTrendingPlacesInRegion,
+  mapPlaceTypesToFacets,
+  placeToCard,
+} from '@/lib/places/geoapify';
 import type { PlaceGeoJSONProperties } from '@/lib/types';
 
-export const revalidate = 3600; // 1 hour
+// Resolve at request time; the response itself is cached at the CDN for an hour.
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -13,7 +18,7 @@ export async function GET() {
       rating?: number;
       reviewCount?: number;
     }> => {
-      const card = googlePlaceToPlaceCard(place);
+      const card = placeToCard(place);
       return {
         type: 'Feature',
         geometry: {
@@ -24,7 +29,7 @@ export async function GET() {
           slug: card.slug,
           nameEn: card.name.en,
           nameTa: card.name.ta,
-          facets: ['NATURE'], // Default, could be mapped from Google types
+          facets: mapPlaceTypesToFacets(place.types, place.name),
           accessStatus: 'OPEN',
           googlePlaceId: card.googlePlaceId,
           photos: card.photos,

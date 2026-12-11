@@ -763,7 +763,7 @@ export function MapHomeClient() {
         verificationStatus:
           place.source === 'CATALOG'
             ? 'VERIFIED'
-            : place.source === 'GOOGLE_PLACES'
+            : place.source === 'GEOAPIFY'
             ? 'PARTIAL'
             : 'PARTIAL',
         sourceLinks: place.matchedSignals.slice(0, 4).map((s) => ({
